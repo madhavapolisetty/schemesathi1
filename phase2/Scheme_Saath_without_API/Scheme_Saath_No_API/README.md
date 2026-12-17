@@ -78,13 +78,6 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-## Report
-Generate `Phase2_Assignment_Report.html` and, if ReportLab is installed,
-`Phase2_Assignment_Report.pdf`:
-
-```powershell
-python generate_report.py
-```
 
 ## Important limitations
 This is not an LLM. It cannot understand every natural-language question, invent explanations, or fetch live updates. If it cannot find a match, it says so. The included scheme dataset may need verification; always check the official government source. “Potentially eligible” is not an approval.
