@@ -1,13 +1,99 @@
 """Local, no-API assistant for Scheme Saath.
 It searches the bundled scheme dataset and builds deterministic responses.
 """
+import json
 import re
+from pathlib import Path
+
+from engine import Rule, backward_chain, forward_chain, format_substitution
 
 SETUP_MESSAGE = "The local assistant is ready. No API key is required."
 
 class SchemeChatbot:
     def __init__(self, api_key=None, model=None):
         self.error = None
+        base = Path(__file__).resolve().parent
+        with open(base / "knowledge_base.json", encoding="utf-8") as file:
+            knowledge = json.load(file)
+        self.facts = [tuple(fact) for fact in knowledge["facts"]]
+        self.rules = [Rule(item["name"], tuple(item["head"]), [tuple(goal) for goal in item["body"]])
+                      for item in knowledge["rules"]]
+
+    def intent(self, question):
+        q = self._normalise(question)
+        if re.search(r"\b(why|reason|explain why)\b", q):
+            return "why"
+        if re.search(r"\b(compare|comparison|difference|versus|both|vs)\b", q):
+            return "compare"
+        if re.search(r"\b(document|documents|paper|papers|proof|certificate)\b", q):
+            return "documents"
+        if re.search(r"\b(apply|application|register|registration|procedure|process|how)\b", q):
+            return "apply"
+        if re.search(r"\b(benefit|benefits|amount|money|pension|insurance|cover)\b", q):
+            return "benefits"
+        if re.search(r"\b(eligible|eligibility|qualify|qualification|criteria|who)\b", q):
+            return "eligibility"
+        return "description"
+
+    @staticmethod
+    def profile_facts(profile):
+        if not profile:
+            return []
+        person = "applicant"
+        facts = [
+            ("profile", person),
+            ("age", person, int(profile.get("age", 0))),
+            ("income", person, "unknown" if profile.get("income") is None else int(profile["income"])),
+            ("gender", person, profile.get("gender")),
+            ("state", person, profile.get("state")),
+            ("occupation", person, profile.get("occupation")),
+            ("education", person, profile.get("education")),
+            ("category", person, profile.get("category")),
+            ("disability", person, profile.get("disability")),
+            ("rural", person, profile.get("rural")),
+            ("land_owner", person, profile.get("land_owner")),
+            ("no_pucca_house", person, profile.get("no_pucca_house")),
+        ]
+        return facts
+
+    def missing_profile_fields(self, profile):
+        if not profile:
+            return ["age", "state", "occupation", "gender", "income"]
+        missing = []
+        for field in ("age", "state", "occupation", "gender", "education", "category"):
+            if profile.get(field) in (None, "", "Not sure", "Prefer not to say"):
+                missing.append(field)
+        if profile.get("income") is None:
+            missing.append("income")
+        for field in ("disability", "rural", "land_owner", "no_pucca_house"):
+            if profile.get(field) in (None, "Not sure"):
+                missing.append(field)
+        return missing
+
+    def explain_inference(self, profile, scheme_id=None):
+        facts = self.profile_facts(profile)
+        query = ("potentially_eligible", scheme_id or "?scheme")
+        success, substitution, trace = backward_chain(query, facts + self.facts, self.rules)
+        if not success:
+            return ("No rule currently proves that you are potentially eligible "
+                    "for that scheme. Missing facts or a failed age/occupation/condition branch can cause this.")
+        lines = [f"Backward-chaining result: PROVED, substitution {format_substitution(substitution)}"]
+        for step in trace:
+            kind = step["kind"]
+            if kind == "rule":
+                lines.append(f"- Applied {step['rule']} to {step['clause']} "
+                             f"with {format_substitution(step['substitution'])}")
+            elif kind == "fact":
+                lines.append(f"- Fact matched: {step['clause']}")
+            elif kind == "predicate":
+                lines.append(f"- Predicate matched: {step['clause']}")
+        inferred, applications = forward_chain(facts + self.facts, self.rules)
+        if applications:
+            lines.append("Forward-chaining fired:")
+            for rule_name, head, sub in applications:
+                lines.append(f"- {rule_name}: {head} "
+                             f"with {format_substitution(sub)}")
+        return "\n".join(lines)
 
     @property
     def available(self):
@@ -39,6 +125,41 @@ class SchemeChatbot:
         q = self._normalise(question)
         if not q:
             return "Please enter a question about a government scheme."
+        intent = self.intent(question)
+        if intent == "why":
+            if not profile:
+                return ("Please complete Find Schemes first. "
+                        "I will then explain the fact and rule branches that produced the result.")
+            scheme_id = None
+            for scheme in schemes:
+                short = re.sub(r"\(.*?\)", "", scheme.get("name", ""))
+                if (scheme.get("name", "").lower() in q
+                        or short.lower().strip() in q):
+                    scheme_id = scheme.get("id")
+                    break
+            explanation = self.explain_inference(profile, scheme_id)
+            if results:
+                relevant = [r for r in results
+                            if scheme_id is None or r["scheme"].get("id") == scheme_id]
+                if relevant:
+                    result = relevant[0]
+                    explanation += f"\n\nCurrent engine status: **{result['status']}**.\n"
+                    for reason in result["reasons"]:
+                        explanation += f"- {reason}\n"
+            return explanation
+
+        missing = self.missing_profile_fields(profile)
+        if not profile:
+            return ("I need a few profile details before checking eligibility. "
+                    "Please open **Find Schemes** and enter age, state, occupation, gender and income. "
+                    "Choose “Not sure” for anything you do not know.")
+        if re.search(r"\b(missing|more information|need|my profile|details)\b", q) and missing:
+            readable = ", ".join(missing)
+            return f"To make the result more reliable, please tell me or update these fields: **{readable}**."
+
+        if re.search(r"\b(weather|football|movie|cricket|capital|president|prime minister)\b", q):
+            return ("That topic is outside the Scheme Saath domain. "
+                    "I can only answer scheme facts, eligibility, documents, benefits and application procedures.")
         # Prefer exact or distinctive scheme-name matches.
         matches = []
         generic = {'pradhan', 'mantri', 'yojana', 'bharat', 'scheme', 'india', 'national', 'karnataka', 'gramin'}

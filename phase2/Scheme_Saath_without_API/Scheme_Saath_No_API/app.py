@@ -5,10 +5,10 @@ from pathlib import Path
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent
-from backend.chatbot import SchemeChatbot, SETUP_MESSAGE  # noqa: E402
-from backend.data_loader import sync_database  # noqa: E402
-from backend.database import get_all_schemes, log_search  # noqa: E402
-from backend.scheme_matcher import ADDITIONAL, ELIGIBLE, NOT_ELIGIBLE, group_results, match_schemes  # noqa: E402
+from chatbot import SchemeChatbot, SETUP_MESSAGE  # noqa: E402
+from data_loader import sync_database  # noqa: E402
+from database import get_all_schemes, log_search  # noqa: E402
+from scheme_matcher import ADDITIONAL, ELIGIBLE, NOT_ELIGIBLE, group_results, match_schemes  # noqa: E402
 from utils.helpers import (CATEGORIES, DISCLAIMER, EDUCATION, GENDERS, OCCUPATIONS, STATES, YES_NO,  # noqa: E402
                            esc, format_inr, safe_url, status_color, validate_profile)
 

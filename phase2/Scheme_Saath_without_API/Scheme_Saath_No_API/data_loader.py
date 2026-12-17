@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from backend.database import init_db, upsert_scheme, delete_missing, count_schemes
+from database import init_db, upsert_scheme, delete_missing, count_schemes
 
 JSON_PATH = Path(__file__).resolve().parent / "schemes.json"
 REQUIRED = ["id", "name", "level", "description", "benefits", "documents", "procedure",

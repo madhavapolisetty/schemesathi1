@@ -1,0 +1,30 @@
+{
+  "facts": [
+    ["occupation_farmer", "scheme_kisan"],
+    ["age_between", "scheme_apy", 18, 40],
+    ["age_between", "scheme_pmjjby", 18, 50],
+    ["age_between", "scheme_pmsby", 18, 70],
+    ["rural_house_need", "scheme_pmayg"],
+    ["student_support", "scheme_nsp"]
+  ],
+  "rules": [
+    {"name": "R1", "head": ["potentially_eligible", "?x"], "body": [["age_ok", "?x"], ["income_ok", "?x"]]},
+    {"name": "R2", "head": ["age_ok", "scheme_apy"], "body": [["age", "?p", "?a"], ["ge", "?a", 18], ["le", "?a", 40]]},
+    {"name": "R3", "head": ["age_ok", "scheme_pmjjby"], "body": [["age", "?p", "?a"], ["ge", "?a", 18], ["le", "?a", 50]]},
+    {"name": "R4", "head": ["age_ok", "scheme_pmsby"], "body": [["age", "?p", "?a"], ["ge", "?a", 18], ["le", "?a", 70]]},
+    {"name": "R5", "head": ["age_ok", "scheme_kisan"], "body": [["occupation", "?p", "Farmer"], ["land_owner", "?p", "Yes"]]},
+    {"name": "R6", "head": ["income_ok", "scheme_apy"], "body": [["income_unknown_or_low", "?p"]]},
+    {"name": "R7", "head": ["income_unknown_or_low", "?p"], "body": [["income", "?p", "?i"], ["le", "?i", 500000]]},
+    {"name": "R8", "head": ["income_unknown_or_low", "?p"], "body": [["income", "?p", "unknown"]]},
+    {"name": "R9", "head": ["potentially_eligible", "scheme_pmayg"], "body": [["rural", "?p", "Yes"], ["no_pucca_house", "?p", "Yes"]]},
+    {"name": "R10", "head": ["potentially_eligible", "scheme_kisan"], "body": [["occupation", "?p", "Farmer"], ["land_owner", "?p", "Yes"]]},
+    {"name": "R11", "head": ["potentially_eligible", "scheme_nsp"], "body": [["occupation", "?p", "Student"], ["education_minimum", "?p"]]},
+    {"name": "R12", "head": ["education_minimum", "?p"], "body": [["education", "?p", "?e"], ["neq", "?e", "Below 10th"]]},
+    {"name": "R13", "head": ["potentially_eligible", "scheme_disability"], "body": [["disability", "?p", "Yes"]]},
+    {"name": "R14", "head": ["potentially_eligible", "scheme_udyam"], "body": [["occupation", "?p", "Self-employed / Business"]]},
+    {"name": "R15", "head": ["potentially_eligible", "scheme_vendor"], "body": [["occupation", "?p", "Street Vendor"]]},
+    {"name": "R16", "head": ["potentially_eligible", "scheme_women"], "body": [["gender", "?p", "Female"]]},
+    {"name": "R17", "head": ["not_eligible_age", "?scheme"], "body": [["age", "?p", "?a"], ["below_minimum", "?scheme", "?a"]]},
+    {"name": "R18", "head": ["below_minimum", "?scheme", "?a"], "body": [["age_min", "?scheme", "?min"], ["ge", "?min", "?a"]]}
+  ]
+}

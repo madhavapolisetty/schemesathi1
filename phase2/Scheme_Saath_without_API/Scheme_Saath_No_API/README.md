@@ -42,9 +42,49 @@ Scheme_Saath_No_API/
 ```
 
 ## How the no-API assistant works
-1. Python compares the user's profile with scheme rules.
-2. The local assistant searches scheme names and dataset text for relevant keywords.
-3. It formats answers from stored benefits, eligibility, documents, application steps, and official links.
+1. `engine.py` provides `unify()`, forward chaining and backward chaining for variable rules.
+2. `knowledge_base.json` stores facts and 18 named if-then rules.
+3. `chatbot.py` performs intent recognition with keywords and regular expressions.
+4. The app asks for missing profile facts and explains rule/ fact matches when the user asks "why".
+5. The local assistant searches scheme names and dataset text for relevant keywords.
+6. It formats answers only from stored benefits, eligibility, documents, application steps, and official links.
+
+## Inference engine
+Run the focused tests:
+
+```powershell
+python test_engine.py
+```
+
+The engine supports first-order-style variables beginning with `?`, substitutions, facts,
+`ge`, `le`, `eq`, `neq`, `and`-style rule bodies, forward chaining and backward chaining.
+
+Example:
+
+```python
+success, substitution, trace = backward_chain(
+    ("age_ok", "scheme_apy"),
+    facts,
+    rules,
+)
+```
+
+To trace a proof, inspect `trace`; each item records the rule or fact used and its substitution.
+
+## Run tests and app
+```powershell
+python test_engine.py
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+## Report
+Generate `Phase2_Assignment_Report.html` and, if ReportLab is installed,
+`Phase2_Assignment_Report.pdf`:
+
+```powershell
+python generate_report.py
+```
 
 ## Important limitations
 This is not an LLM. It cannot understand every natural-language question, invent explanations, or fetch live updates. If it cannot find a match, it says so. The included scheme dataset may need verification; always check the official government source. “Potentially eligible” is not an approval.
