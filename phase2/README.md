@@ -1,4 +1,4 @@
-# Scheme Saath — No-API Edition
+# Scheme Saath — Phase 2 (No-API Edition)
 
 A local Streamlit government-scheme finder. It uses Python rules for eligibility, SQLite for storage, and a deterministic keyword-based assistant that searches the bundled scheme dataset. It does not require Gemini, OpenAI, API keys, or an internet connection for its core features.
 
@@ -20,15 +20,18 @@ The browser will open the app. If it does not, open the local URL printed in the
 
 ## Project files
 ```text
-Scheme_Saath_No_API/
+phase2/
 ├── app.py
 ├── chatbot.py
 ├── database.py
 ├── data_loader.py
+├── engine.py
 ├── helpers.py
+├── knowledge_base.json
 ├── scheme_matcher.py
 ├── schemes.json
 ├── requirements.txt
+├── test_engine.py
 ├── README.md
 ├── backend/
 │   ├── __init__.py
@@ -73,6 +76,7 @@ To trace a proof, inspect `trace`; each item records the rule or fact used and i
 
 ## Run tests and app
 ```powershell
+cd phase2
 python test_engine.py
 python -m pip install -r requirements.txt
 python -m streamlit run app.py
